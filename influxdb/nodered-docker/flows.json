@@ -47,6 +47,26 @@
         "env": []
     },
     {
+        "id": "calibv2grp00001",
+        "type": "group",
+        "z": "f6f2187d.f17ca8",
+        "name": "CalibrationV2 -> InfluxDB (IPS7100CAL, IPS7100CALCELL)",
+        "style": {
+            "label": true
+        },
+        "nodes": [
+            "calibv2mqtt0001",
+            "calibv2mqtt0002",
+            "calibv2func0001",
+            "calibv2http0001",
+            "calibv2func0002"
+        ],
+        "x": 1394,
+        "y": 4739,
+        "w": 1002,
+        "h": 142
+    },
+    {
         "id": "eeac082b50da81c5",
         "type": "mqtt-broker",
         "name": "Central Nodes Reader",
@@ -3289,6 +3309,111 @@
             [
                 "304ca8d3d559712f"
             ]
+        ]
+    },
+    {
+        "id": "calibv2mqtt0001",
+        "type": "mqtt in",
+        "z": "f6f2187d.f17ca8",
+        "g": "calibv2grp00001",
+        "name": "calibv2 record stream",
+        "topic": "+/IPS7100CAL",
+        "qos": "1",
+        "datatype": "auto",
+        "broker": "eeac082b50da81c5",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 1520,
+        "y": 4780,
+        "wires": [
+            [
+                "calibv2func0001"
+            ]
+        ]
+    },
+    {
+        "id": "calibv2mqtt0002",
+        "type": "mqtt in",
+        "z": "f6f2187d.f17ca8",
+        "g": "calibv2grp00001",
+        "name": "calibv2 cell stream",
+        "topic": "+/IPS7100CALCELL",
+        "qos": "1",
+        "datatype": "auto",
+        "broker": "eeac082b50da81c5",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 1510,
+        "y": 4840,
+        "wires": [
+            [
+                "calibv2func0001"
+            ]
+        ]
+    },
+    {
+        "id": "calibv2func0001",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "g": "calibv2grp00001",
+        "name": "forward CalibrationV2 line protocol",
+        "func": "// forward CalibrationV2 line protocol  —  Central Node to InfluxDB tab\n// In:  msg.topic   = \"<node_id>/IPS7100CAL\" or \"<node_id>/IPS7100CALCELL\"\n//      msg.payload = InfluxDB line protocol (one or more lines), written by the board's\n//                    calibv2_mqtt_bridge.py with the project's own Influx encoder.\n// Out: an HTTP request for the \"http request\" node: POST to InfluxDB /api/v2/write, unchanged lines.\nconst ALLOWED = [\"IPS7100CAL\", \"IPS7100CALCELL\"];\nconst parts = String(msg.topic).split(\"/\");\nconst nodeId = parts[0], meas = parts[1];\nif (parts.length !== 2 || !ALLOWED.includes(meas)) { node.warn(\"calibv2: topic not allowed: \" + msg.topic); return null; }\n\nconst idLookup = global.get(\"mac_to_name\") || {};\nif (!idLookup[nodeId]) { node.warn(\"calibv2: node not in id_lookup.csv: \" + nodeId); return null; }\n\nconst body = Buffer.isBuffer(msg.payload) ? msg.payload.toString(\"utf8\") : String(msg.payload);\nconst lines = body.split(\"\\n\").filter(l => l.length > 0);\nconst tag = \",device_id=\" + nodeId;\nfor (const l of lines) {\n    // every line must be this measurement (not a longer name) and carry this node's device_id tag\n    if (!l.startsWith(meas + \",\")) { node.warn(\"calibv2: line is not \" + meas + \" from \" + nodeId); return null; }\n    const head = l.slice(0, l.indexOf(\" \"));          // measurement + tags (tag values never contain spaces here)\n    if (!(head.includes(tag + \",\") || head.endsWith(tag))) {\n        node.warn(\"calibv2: device_id tag does not match topic \" + nodeId); return null;\n    }\n}\nif (lines.length === 0) { return null; }\n\nconst base = String(env.get(\"DOCKER_INFLUXDB_URL\")).replace(/\\/+$/, \"\");\nmsg.method = \"POST\";\nmsg.url = base + \"/api/v2/write?org=\" + encodeURIComponent(env.get(\"DOCKER_INFLUXDB_INIT_ORG\")) +\n          \"&bucket=\" + encodeURIComponent(env.get(\"DOCKER_INFLUXDB_INIT_BUCKET\")) + \"&precision=ns\";\nmsg.headers = {\n    \"Authorization\": \"Token \" + env.get(\"DOCKER_INFLUXDB_INIT_ADMIN_TOKEN\"),\n    \"Content-Type\": \"text/plain; charset=utf-8\"\n};\nmsg.calibv2 = { node: nodeId, measurement: meas, lines: lines.length };\nmsg.payload = lines.join(\"\\n\") + \"\\n\";\nreturn msg;\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 1790,
+        "y": 4810,
+        "wires": [
+            [
+                "calibv2http0001"
+            ]
+        ]
+    },
+    {
+        "id": "calibv2http0001",
+        "type": "http request",
+        "z": "f6f2187d.f17ca8",
+        "g": "calibv2grp00001",
+        "name": "InfluxDB /api/v2/write",
+        "method": "use",
+        "ret": "txt",
+        "paytoqs": "ignore",
+        "url": "",
+        "tls": "",
+        "persist": false,
+        "proxy": "",
+        "authType": "",
+        "senderr": false,
+        "x": 2050,
+        "y": 4810,
+        "wires": [
+            [
+                "calibv2func0002"
+            ]
+        ]
+    },
+    {
+        "id": "calibv2func0002",
+        "type": "function",
+        "z": "f6f2187d.f17ca8",
+        "g": "calibv2grp00001",
+        "name": "check InfluxDB answer",
+        "func": "// check InfluxDB answer  —  after the http request node\n// 204 = written. 400/422 = InfluxDB refused a line (for example a field type conflict): logged as an error.\nif (msg.statusCode === 204) {\n    node.status({ fill: \"green\", shape: \"dot\", text: msg.calibv2.measurement + \" \" + msg.calibv2.lines + \" lines\" });\n    return null;\n}\nnode.status({ fill: \"red\", shape: \"ring\", text: \"InfluxDB \" + msg.statusCode });\nnode.error(\"calibv2 write \" + msg.calibv2.node + \"/\" + msg.calibv2.measurement + \": InfluxDB answered \" +\n           msg.statusCode + \": \" + String(msg.payload).slice(0, 300), msg);\nreturn null;\n",
+        "outputs": 1,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 2260,
+        "y": 4810,
+        "wires": [
+            []
         ]
     },
     {
