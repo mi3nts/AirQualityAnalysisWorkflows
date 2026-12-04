@@ -3417,6 +3417,43 @@
         ]
     },
     {
+        "id": "7543af8eceb16892",
+        "type": "mqtt in",
+        "z": "f6f2187d.f17ca8",
+        "name": "SPS30",
+        "topic": "+/SPS30",
+        "qos": "2",
+        "datatype": "auto",
+        "broker": "eeac082b50da81c5",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 1430,
+        "y": 4460,
+        "wires": [
+            [
+                "01b67167bfc9c133"
+            ]
+        ]
+    },
+    {
+        "id": "01b67167bfc9c133",
+        "type": "json",
+        "z": "f6f2187d.f17ca8",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 1730,
+        "y": 4460,
+        "wires": [
+            [
+                "304ca8d3d559712f"
+            ]
+        ]
+    },
+    {
         "id": "e08e29b143ca2326",
         "type": "mqtt in",
         "z": "031894918d4df6bb",
