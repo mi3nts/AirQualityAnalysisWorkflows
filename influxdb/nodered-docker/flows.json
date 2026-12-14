@@ -3454,6 +3454,43 @@
         ]
     },
     {
+        "id": "133211b535e7805d",
+        "type": "mqtt in",
+        "z": "f6f2187d.f17ca8",
+        "name": "SHT45",
+        "topic": "+/SHT45",
+        "qos": "2",
+        "datatype": "auto",
+        "broker": "eeac082b50da81c5",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 1430,
+        "y": 4540,
+        "wires": [
+            [
+                "239a70825212eaf9"
+            ]
+        ]
+    },
+    {
+        "id": "239a70825212eaf9",
+        "type": "json",
+        "z": "f6f2187d.f17ca8",
+        "name": "",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 1730,
+        "y": 4540,
+        "wires": [
+            [
+                "304ca8d3d559712f"
+            ]
+        ]
+    },
+    {
         "id": "e08e29b143ca2326",
         "type": "mqtt in",
         "z": "031894918d4df6bb",
